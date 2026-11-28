@@ -32,29 +32,33 @@ public client_putinserver(Player)
 public DOD_ON_PLAYER_DISCONNECTED
     g_inServer[Player] = false;
 
-public On_FM_TraceLine_Pre(Float: Fr[3], Float: To[3], Ignore, Idx, Trace)
+public On_FM_TraceLine_Pre(Float: Pos[3], Float: To[3], Ignore, Idx, Trace)
 {
-    static Float: Pos[3], Float: Ofs[3], Float: Ang[3],
-        Float: Vec[3], Float: Des[3], Entity;
+    static Float: Ang[3], Float: Vec[3], Float: Des[3], Entity;
 
     if (Ignore & IGNORE_MONSTERS || Idx < 1 || Idx > g_maxPlayers ||
         !g_inServer[Idx] || g_isFake[Idx] || !is_user_alive(Idx) ||
         !(pev(Idx, pev_button) & IN_ATTACK))
         return FMRES_IGNORED;
 
-    pev(Idx, pev_origin,   Pos);
-    pev(Idx, pev_view_ofs, Ofs);
-    pev(Idx, pev_v_angle,  Ang);
+    engfunc(EngFunc_TraceLine, Pos, To, Ignore, Idx, Trace);
 
+    Entity = get_tr2(Trace, TR_pHit);
+
+    if ((Entity > 0 && Entity <= g_maxPlayers) ||
+        get_tr2(Trace, TR_iHitgroup) > HIT_GENERIC)
+    {
+        set_tr2(Trace, TR_flFraction, 0.1);
+
+        return FMRES_SUPERCEDE;
+    }
+
+    pev         (Idx, pev_v_angle,         Ang);
     angle_vector(Ang, ANGLEVECTOR_FORWARD, Vec);
 
-    Pos[0] += Ofs[0];
-    Pos[1] += Ofs[1];
-    Pos[2] += Ofs[2];
-
-    Des[0]  = Pos[0] + Vec[0] * 9999.0;
-    Des[1]  = Pos[1] + Vec[1] * 9999.0;
-    Des[2]  = Pos[2] + Vec[2] * 9999.0;
+    Des[0] = Pos[0] + Vec[0] * 9999.0;
+    Des[1] = Pos[1] + Vec[1] * 9999.0;
+    Des[2] = Pos[2] + Vec[2] * 9999.0;
 
     engfunc(EngFunc_TraceLine, Pos, Des, Ignore, Idx, Trace);
 
