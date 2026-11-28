@@ -34,11 +34,15 @@ public DOD_ON_PLAYER_DISCONNECTED
 
 public On_FM_TraceLine_Pre(Float: Pos[3], Float: To[3], Ignore, Idx, Trace)
 {
-    static Float: Ang[3], Float: Vec[3], Float: Des[3], Entity;
+    static Float: Ang[3], Float: Vec[3], Float: Des[3], Entity, Button;
 
     if (Ignore & IGNORE_MONSTERS || Idx < 1 || Idx > g_maxPlayers ||
-        !g_inServer[Idx] || g_isFake[Idx] || !is_user_alive(Idx) ||
-        !(pev(Idx, pev_button) & IN_ATTACK))
+        !g_inServer[Idx] || g_isFake[Idx] || !is_user_alive(Idx))
+        return FMRES_IGNORED;
+
+    Button = pev(Idx, pev_button);
+
+    if (!(Button & IN_ATTACK) && !(Button & IN_ATTACK2))
         return FMRES_IGNORED;
 
     engfunc(EngFunc_TraceLine, Pos, To, Ignore, Idx, Trace);
