@@ -5049,7 +5049,7 @@ int DoD_Engine_CalcPing_Hook(::size_t client_s)
     }
     auto pAddr = (unsigned char*)client_s;
     auto pPlayer = *(::edict_s**)(pAddr + ::g_engConvOffs);
-    if (!pPlayer || pPlayer->free)
+    if (!pPlayer)
         return ::DoD_Engine_CalcPing(client_s);
     ::cell Ping = false;
     auto Player = (unsigned char) ::F_EToI(pPlayer);
@@ -5080,7 +5080,7 @@ int __fastcall DoD_Engine_CalcPing_Hook_ReHLDS_Win(::size_t client_s FASTCALL_PA
     }
     auto pAddr = (unsigned char*)client_s;
     auto pPlayer = *(::edict_s**)(pAddr + ::g_engConvOffs);
-    if (!pPlayer || pPlayer->free)
+    if (!pPlayer)
         return ::DoD_Engine_CalcPing_ReHLDS_Win(client_s);
     ::cell Ping = false;
     auto Player = (unsigned char) ::F_EToI(pPlayer);
