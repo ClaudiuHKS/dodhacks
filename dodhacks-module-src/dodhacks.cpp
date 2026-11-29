@@ -230,24 +230,24 @@ typedef void (*DoD_Engine_EmitPings_Type) (::size_t client_s, ::size_t sizebuf_s
 
 struct AllocatedString
 {
-    ::SourceHook::String Buffer{ };
+    ::SourceHook::String Buffer{};
     ::size_t Index = false;
 };
 
 struct SignatureData
 {
-    ::SourceHook::String Symbol{ };
-    ::SourceHook::CVector < unsigned char > Signature{ };
+    ::SourceHook::String Symbol{};
+    ::SourceHook::CVector < unsigned char > Signature{};
     bool IsSymbol = false;
     ::size_t Offs = false;
 };
 
 struct CustomKeyValue_Del
 {
-    ::SourceHook::String Class{ };
-    ::SourceHook::String Key{ };
-    ::SourceHook::String Value{ };
-    ::SourceHook::String Map{ };
+    ::SourceHook::String Class{};
+    ::SourceHook::String Key{};
+    ::SourceHook::String Value{};
+    ::SourceHook::String Map{};
 };
 
 struct CustomKeyValue_Add : CustomKeyValue_Del
@@ -271,7 +271,7 @@ bool g_ReHLDS = false;
 ::edict_s* g_pEntities = NULL;
 ::size_t g_entvarsOffs = false;
 ::size_t g_CDoDTeamPlay = false;
-::size_t g_svPlayerEngPtrs[33]{ };
+::size_t g_svPlayerEngPtrs[33]{};
 ::size_t g_engConvOffs = ::size_t(-1);
 ::enginefuncs_s* g_pEngineHookTable = NULL;
 ::DLL_FUNCTIONS* g_pFunctionHookTable = NULL;
@@ -485,18 +485,18 @@ bool g_selfNadeDoSolid = false;
 short g_selfNadeSolid = false;
 int g_selfNadeMode = false;
 int g_selfNadeFx = false;
-::color24 g_selfNadeColor{ };
+::color24 g_selfNadeColor{};
 int g_selfNadeAmt = false;
-bool g_exclSelfNadeGlow[33]{ };
+bool g_exclSelfNadeGlow[33]{};
 
 bool g_teamNade = false;
 bool g_teamNadeDoSolid = false;
 short g_teamNadeSolid = false;
 int g_teamNadeMode = false;
 int g_teamNadeFx = false;
-::color24 g_teamNadeColor{ };
+::color24 g_teamNadeColor{};
 int g_teamNadeAmt = false;
-bool g_exclTeamNadeGlow[33]{ };
+bool g_exclTeamNadeGlow[33]{};
 
 bool g_droppedNade = false;
 bool g_droppedNadeDoArmed = false;
@@ -504,15 +504,15 @@ bool g_droppedNadeDoSolid = false;
 short g_droppedNadeSolid = false;
 int g_droppedNadeMode = false;
 int g_droppedNadeFx = false;
-::color24 g_droppedNadeColor{ };
+::color24 g_droppedNadeColor{};
 int g_droppedNadeAmt = false;
-bool g_exclDroppedNadeGlow[33]{ };
+bool g_exclDroppedNadeGlow[33]{};
 
-::SourceHook::CVector < ::SignatureData > g_Sigs{ };
-::SourceHook::CVector < ::AllocatedString > g_Strings{ };
-::SourceHook::CVector < ::CustomKeyValue_Add > g_CustomKeyValues_Add{ };
-::SourceHook::CVector < ::CustomKeyValue_Del > g_CustomKeyValues_Del{ };
-::SourceHook::CVector < int > g_blockedFromPlayerCollision{ };
+::SourceHook::CVector < ::SignatureData > g_Sigs{};
+::SourceHook::CVector < ::AllocatedString > g_Strings{};
+::SourceHook::CVector < ::CustomKeyValue_Add > g_CustomKeyValues_Add{};
+::SourceHook::CVector < ::CustomKeyValue_Del > g_CustomKeyValues_Del{};
+::SourceHook::CVector < int > g_blockedFromPlayerCollision{};
 
 ::size_t F_EToI(::edict_t* pEntity)
 {
@@ -2777,7 +2777,7 @@ void CmdStart(::edict_s* pPlayer, ::usercmd_s* pCmd, ::size_t randomSeed)
         ::MF_LogError(pAmx, ::AMX_ERR_NATIVE, "::GetModuleHandleA/ ::LoadLibraryA failed for '%s'!", pName);
         return false;
     }
-    ::_MEMORY_BASIC_INFORMATION memInfo{ };
+    ::_MEMORY_BASIC_INFORMATION memInfo{};
     if (false == ::VirtualQuery(pMod, &memInfo, sizeof memInfo) || !memInfo.AllocationBase)
     {
         ::MF_LogError(pAmx, ::AMX_ERR_NATIVE, "::VirtualQuery failed for '%s'!", pName);
@@ -3143,7 +3143,7 @@ void CmdStart(::edict_s* pPlayer, ::usercmd_s* pCmd, ::size_t randomSeed)
         ::MF_LogError(pAmx, ::AMX_ERR_NATIVE, "::GetModuleHandleA/ ::LoadLibraryA failed for '%s'!", pName);
         return false;
     }
-    ::_MEMORY_BASIC_INFORMATION memInfo{ };
+    ::_MEMORY_BASIC_INFORMATION memInfo{};
     if (!::VirtualQuery(pMod, &memInfo, sizeof memInfo) || !memInfo.AllocationBase)
     {
         if (Opened)
@@ -5049,7 +5049,7 @@ int DoD_Engine_CalcPing_Hook(::size_t client_s)
     }
     auto pAddr = (unsigned char*)client_s;
     auto pPlayer = *(::edict_s**)(pAddr + ::g_engConvOffs);
-    if (!pPlayer)
+    if (!pPlayer || pPlayer->free)
         return ::DoD_Engine_CalcPing(client_s);
     ::cell Ping = false;
     auto Player = (unsigned char) ::F_EToI(pPlayer);
@@ -5080,7 +5080,7 @@ int __fastcall DoD_Engine_CalcPing_Hook_ReHLDS_Win(::size_t client_s FASTCALL_PA
     }
     auto pAddr = (unsigned char*)client_s;
     auto pPlayer = *(::edict_s**)(pAddr + ::g_engConvOffs);
-    if (!pPlayer)
+    if (!pPlayer || pPlayer->free)
         return ::DoD_Engine_CalcPing_ReHLDS_Win(client_s);
     ::cell Ping = false;
     auto Player = (unsigned char) ::F_EToI(pPlayer);
@@ -5396,7 +5396,7 @@ void OnAmxxAttach()
     auto pDoD = ::openLib("swds", Opened);
     if (pDoD)
     {
-        ::_MEMORY_BASIC_INFORMATION memInfo{ };
+        ::_MEMORY_BASIC_INFORMATION memInfo{};
         if (::VirtualQuery(pDoD, &memInfo, sizeof memInfo) && memInfo.AllocationBase)
         {
             ::size_t Addr = false;
@@ -5579,7 +5579,7 @@ void OnAmxxAttach()
         return;
     }
 
-    ::_MEMORY_BASIC_INFORMATION memInfo{ };
+    ::_MEMORY_BASIC_INFORMATION memInfo{};
     if (false == ::VirtualQuery(pDoD, &memInfo, sizeof memInfo) || !memInfo.AllocationBase)
     {
         ::MF_Log("::VirtualQuery failed!");
