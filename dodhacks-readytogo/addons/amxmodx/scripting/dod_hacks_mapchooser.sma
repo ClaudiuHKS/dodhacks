@@ -88,6 +88,7 @@ new bool: g_exclVoteMapOverviewBmp;
 new bool: g_exclVoteMapOverviewTxt;
 new bool: g_onlyChangeFakePlayerVelocity;
 new bool: g_hideChatCommands;
+new bool: g_missingWayPoints;
 new bool: g_playersBlocked;
 new bool: g_greyDecisionMenu;
 new bool: g_nominateByChatMapName;
@@ -191,6 +192,8 @@ public plugin_init()
             g_hideChatCommands = bool: str_to_num(Val);
         else if (equali(Key, "@mapchooser_rockthevote"))
             g_featureRockDecision = bool: str_to_num(Val);
+        else if (equali(Key, "@show_missing_wp"))
+            g_missingWayPoints = bool: str_to_num(Val);
         else if (equali(Key, "@mapchooser_greymenu"))
             g_greyDecisionMenu = bool: str_to_num(Val);
         else if (equali(Key, "@mapchooser_nominations"))
@@ -243,6 +246,28 @@ public plugin_init()
     g_menuNominations = menu_create("Nominate A Map", "OnMenuItem");
     menu_setprop(g_menuNominations, MPROP_PAGE_CALLBACK, "OnMenuPage");
     get_mapname(g_actualMapName, charsmax(g_actualMapName));
+    if (g_missingWayPoints)
+    {
+        get_localinfo("amxx_logs", Buffer, charsmax(Buffer));
+        add(Buffer, charsmax(Buffer), "/MISSING.WP.STURM.BOTS.LOG");
+        delete_file(Buffer);
+
+        get_localinfo("amxx_logs", Buffer, charsmax(Buffer));
+        add(Buffer, charsmax(Buffer), "/MISSING.WP.SHRIKE.BOTS.LOG");
+        delete_file(Buffer);
+
+        get_localinfo("amxx_logs", Buffer, charsmax(Buffer));
+        add(Buffer, charsmax(Buffer), "/MISSING.WP.NEW.BOTS.LOG");
+        delete_file(Buffer);
+
+        get_localinfo("amxx_logs", Buffer, charsmax(Buffer));
+        add(Buffer, charsmax(Buffer), "/MISSING.WP.MARINE.BOTS.WPT.LOG");
+        delete_file(Buffer);
+
+        get_localinfo("amxx_logs", Buffer, charsmax(Buffer));
+        add(Buffer, charsmax(Buffer), "/MISSING.WP.MARINE.BOTS.PTH.LOG");
+        delete_file(Buffer);
+    }
     switch (cycleType)
     { /// Load the maps.
         case 0:
@@ -1408,31 +1433,51 @@ bool: mapPass(const Map[])
     {
         formatex(Path, charsmax(Path), "sturmbot/waypoints/%s.wpt", Map);
         if (!file_exists(Path) || isWPTFileMarineWayPoint(Path))
+        {
+            if (g_missingWayPoints)
+                log_to_file("MISSING.WP.STURM.BOTS.LOG", Map);
             return false;
+        }
     }
     if (g_exclVoteMapShrikeBot)
     {
         formatex(Path, charsmax(Path), "shrikebot/waypoints/%s.wps", Map);
         if (!file_exists(Path))
+        {
+            if (g_missingWayPoints)
+                log_to_file("MISSING.WP.SHRIKE.BOTS.LOG", Map);
             return false;
+        }
     }
     if (g_exclVoteMapNewBot)
     {
         formatex(Path, charsmax(Path), "new_bot/waypoints/%s.wpt", Map);
-        if (!file_exists(Path))
+        if (!file_exists(Path) || isWPTFileMarineWayPoint(Path))
+        {
+            if (g_missingWayPoints)
+                log_to_file("MISSING.WP.NEW.BOTS.LOG", Map);
             return false;
+        }
     }
     if (g_exclVoteMapMarineBotWpt)
     {
         formatex(Path, charsmax(Path), "marinebot/defaultwpts/%s.wpt", Map);
         if (!file_exists(Path) || !isWPTFileMarineWayPoint(Path))
+        {
+            if (g_missingWayPoints)
+                log_to_file("MISSING.WP.MARINE.BOTS.WPT.LOG", Map);
             return false;
+        }
     }
     if (g_exclVoteMapMarineBotPth)
     {
         formatex(Path, charsmax(Path), "marinebot/defaultwpts/%s.pth", Map);
         if (!file_exists(Path))
+        {
+            if (g_missingWayPoints)
+                log_to_file("MISSING.WP.MARINE.BOTS.PTH.LOG", Map);
             return false;
+        }
     }
     if (g_exclVoteMapResource)
     {

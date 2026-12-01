@@ -59,3 +59,12 @@ public Alter_RespawnTimes()
     if (DoD_GetWaveTime(AXIS)   > g_AxisTime)   /// Team #2 (Axis)
         DoD_SetWaveTime(AXIS    /** 2 */, g_AxisTime);
 }
+
+public DoD_OnSetWaveTime(DoD_Address: CDoDTeamPlay, &Team, &Float: Time)
+{
+    switch (Team)
+    {
+        case AXIS:   Time = g_AxisTime;
+        case ALLIES: Time = g_AlliesTime;
+    }
+}
