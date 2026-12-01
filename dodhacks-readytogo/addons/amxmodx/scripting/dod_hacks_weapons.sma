@@ -58,6 +58,7 @@ new bool: g_NoAutoGunsForClasses; /// Whether to disable choosing a custom gun w
 new bool: g_InitiallyStripPrim; /// Whether to try removing player primary weapon at spawn before assigning the newer gun.
 new bool: g_AutoErase; /// Whether to erase primary weapon (default one) from the player during their spawn.
 new bool: g_Local; /// Local storage in use.
+new bool: g_inclDef; /// Whether to include an option to come back using game's default primary weapon.
 new bool: g_killingSpreeCalls = true; /// Whether dod_killingspree is in use.
 new bool: g_HideMsg; /// Whether or not to hide the 'guns' chat command typed by the players.
 new bool: g_British; /// Map is optimized for British against Axis.
@@ -185,6 +186,8 @@ public plugin_init()
                 g_HudStyle = bool: str_to_num(Name);
             else if (equali(Weapon, "@ver_pos"))
                 g_VerPos = str_to_float(Name);
+            else if (equali(Weapon, "@incl_default_pw"))
+                g_inclDef = bool: str_to_num(Name);
             else if (equali(Weapon, "@hor_pos"))
                 g_HorPos = str_to_float(Name);
             else if (equali(Weapon, "@allow_all"))
@@ -221,6 +224,9 @@ public plugin_init()
         menu_additem(g_Menu, Name);
     }
     fclose(Config);
+
+    if (g_inclDef)
+        menu_additem(g_Menu, "\rGAME'S DEFAULT WEAPON", "DEFAULT");
 
     g_MaxPlayers = get_maxplayers();
     for (new Iter = 1; Iter <= g_MaxPlayers; Iter++)
@@ -612,6 +618,15 @@ public OnWeaponMenuItem(Player, Menu, Item)
     static Weapon[32], Name[32], Buffer[32], Access, Count, Flags, Entity, Res, Float: Time, Float: Wait, Players, Float: Percent;
     if (Item > -1)
     {
+        if (g_inclDef && true == bool: menu_item_getinfo(Menu, Item, Access, Buffer, charsmax(Buffer)) &&
+            true == bool: equali(Buffer, "DEFAULT"))
+        {
+            g_Gun[Player] = -1;
+            client_print(Player, print_chat, "* You've opted OUT of using a CUSTOM WEAPON.");
+            if (g_initiallyConnected && g_IsAuth[Player])
+                F_StoreSelection(Player); /// Store the selection.
+            return PLUGIN_HANDLED;
+        }
         if (g_NoAutoGunsForClasses)
         {
             Res = pev(Player, pev_playerclass);
