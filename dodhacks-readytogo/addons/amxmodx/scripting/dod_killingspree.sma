@@ -27,9 +27,9 @@ const Float: g_killingSpreeLength = 1.9; /// misc/killingspree.wav length.
 new g_ksMsg[256];
 new g_allyWav[256];
 new g_axisWav[256];
-new Float: g_axisLength;
-new Float: g_allyLength;
-new Float: g_customTime;
+new Float: g_axisLength = 0.0;
+new Float: g_allyLength = 0.0;
+new Float: g_customTime = 0.0;
 new Float: g_Timer = 0.0;
 new Float: g_axisTime = 0.0;
 new Float: g_allyTime = 0.0;
@@ -37,18 +37,21 @@ new ksStatus: g_Status = ksStatus: Idle;
 new g_Team = 0;
 new g_Calls = 0;
 new g_Life = 100;
-new g_maxPlayers;
+new g_maxPlayers = 0;
 new g_syncMsg = -1;
 new g_syncTmr = -1;
 new g_tchHook = -1;
 new g_stripEntity = -1;
 new g_scoreEntity = -1;
+new g_scoreEntityIndexes[2] = { -1, -1 };
+new g_scoreEntityTeams[2] = { 0, 0 };
+new g_scoreEntities = 0;
 new g_controlPointMasterEntity = -1;
 new g_thrknValue = 16744448; /// Can be changed via .ini file (no need to change here).
 new g_origWinSnd[256];
-new g_msgEnts[16];
-new g_msgTrgs[16][256];
 new g_msgEntsNum = 0;
+new Array: g_msgEnts = Invalid_Array;
+new Array: g_msgTrgs = Invalid_Array;
 new bool: g_throwingKnivesCalls = true;
 new bool: g_origPlayed = false;
 new bool: g_customPlayed = false;
@@ -123,35 +126,109 @@ public plugin_precache()
     precache_sound(g_allyWav);
     precache_sound(g_axisWav);
 
+    g_maxPlayers = get_maxplayers();
+
+    register_forward(FM_Spawn, "On_FM_Spawn_Pre");
+
     return PLUGIN_CONTINUE;
+}
+
+public On_FM_Spawn_Pre(Entity)
+{
+    static Class[32], Team;
+
+    if (Entity <= g_maxPlayers || pev_valid(Entity) < 1 ||
+        pev(Entity, pev_classname, Class, charsmax(Class)) < 13)
+    {
+        return FMRES_IGNORED;
+    }
+
+    if (true == bool: equali(Class, "dod_control_point_master"))
+    {
+        if (g_controlPointMasterEntity <= g_maxPlayers)
+        {
+            g_controlPointMasterEntity = Entity;
+
+            return FMRES_IGNORED;
+        }
+
+        engfunc(EngFunc_RemoveEntity, Entity);
+
+        return FMRES_SUPERCEDE;
+    }
+
+    if (true == bool: equali(Class, "dod_score_ent"))
+    {
+        switch (g_scoreEntities)
+        {
+            case 0:
+            {
+                Team = pev(Entity, pev_team);
+
+                if (Team != AXIS && Team != ALLIES)
+                {
+                    engfunc(EngFunc_RemoveEntity, Entity);
+
+                    return FMRES_SUPERCEDE;
+                }
+
+                g_scoreEntityTeams[g_scoreEntities]     = Team;
+
+                g_scoreEntityIndexes[g_scoreEntities++] = Entity;
+
+                return FMRES_IGNORED;
+            }
+
+            case 1:
+            {
+                Team = pev(Entity, pev_team);
+
+                if ((Team != AXIS && Team != ALLIES) ||
+                    Team == g_scoreEntityTeams[0])
+                {
+                    engfunc(EngFunc_RemoveEntity, Entity);
+
+                    return FMRES_SUPERCEDE;
+                }
+
+                g_scoreEntityTeams[g_scoreEntities]     = Team;
+
+                g_scoreEntityIndexes[g_scoreEntities++] = Entity;
+
+                return FMRES_IGNORED;
+            }
+        }
+
+        engfunc(EngFunc_RemoveEntity, Entity);
+
+        return FMRES_SUPERCEDE;
+    }
+
+    if (true == bool: equali(Class, "player_weaponstrip"))
+    {
+        g_stripEntity = Entity;
+    }
+
+    return FMRES_IGNORED;
 }
 
 public plugin_init()
 {
     register_plugin("DoD Killing Spree", "1.0.0.1", "Vet(3TT3V)&claudiuhks");
 
-    g_maxPlayers = get_maxplayers();
-
-    g_controlPointMasterEntity = engfunc(EngFunc_FindEntityByString,
-        g_controlPointMasterEntity, "classname", "dod_control_point_master");
-    if (g_controlPointMasterEntity <= g_maxPlayers)
+    if (g_controlPointMasterEntity <= g_maxPlayers || g_scoreEntities < 2)
+    {
         return PLUGIN_CONTINUE;
-
-    new Entity;
-    for (Entity = 0; Entity < 2; Entity++) {
-        g_scoreEntity = engfunc(EngFunc_FindEntityByString,
-            g_scoreEntity, "classname", "dod_score_ent");
-        if (g_scoreEntity <= g_maxPlayers)
-            return PLUGIN_CONTINUE;
     }
 
-    g_stripEntity = engfunc(EngFunc_FindEntityByString,
-        g_stripEntity, "classname", "player_weaponstrip");
     if (g_stripEntity <= g_maxPlayers)
     {
         if (false == DoD_CreateNamedEntity("player_weaponstrip", g_stripEntity) ||
             g_stripEntity <= g_maxPlayers)
+        {
             return PLUGIN_CONTINUE;
+        }
+
         dllfunc(DLLFunc_Spawn, g_stripEntity);
     }
 
@@ -179,17 +256,43 @@ public plugin_init()
     g_axisTime     = g_customTime + g_killingSpreeLength + g_axisLength;
     g_allyTime     = g_customTime + g_killingSpreeLength + g_allyLength;
 
-    Entity         = -1;
-    while ((Entity = engfunc(EngFunc_FindEntityByString, Entity, "classname", "env_message")))
+    g_msgEnts      = ArrayCreate( 1);
+    g_msgTrgs      = ArrayCreate(64);
+
+    new Entity     = -1;
+    while ((Entity = engfunc(EngFunc_FindEntityByString,
+        Entity, "classname", "env_message")) > g_maxPlayers)
     {
         pev(Entity, pev_message, Name, charsmax(Name));
-        if (!equali(Name, "MAP_SPAWN_WARNING"))
+
+        if (containi(Name, "spawn") < 0)
             continue;
 
-        g_msgEnts[g_msgEntsNum] = Entity;
         pev(Entity, pev_targetname, Name, charsmax(Name));
-        g_msgTrgs[g_msgEntsNum++] = Name;
+
+        ArrayPushString(g_msgTrgs, Name);
+        ArrayPushCell  (g_msgEnts, Entity);
+
+        g_msgEntsNum++;
     }
+
+    Entity         = -1;
+    while ((Entity = engfunc(EngFunc_FindEntityByString,
+        Entity, "classname", "game_text")) > g_maxPlayers)
+    {
+        pev(Entity, pev_message, Name, charsmax(Name));
+
+        if (containi(Name, "spawn") < 0)
+            continue;
+
+        pev(Entity, pev_targetname, Name, charsmax(Name));
+
+        ArrayPushString(g_msgTrgs, Name);
+        ArrayPushCell  (g_msgEnts, Entity);
+
+        g_msgEntsNum++;
+    }
+
     return PLUGIN_CONTINUE;
 }
 
@@ -213,16 +316,27 @@ public DOD_ON_PLAYER_DISCONNECTED
 
 public On_RoundState_Begin_FreezeEnd()
 {
-    static Entity;
+    static Entity, Buffer[64];
+
     Entity = -1;
-    while ((Entity = engfunc(EngFunc_FindEntityByString, Entity, "classname", "func_tank")))
+    while ((Entity = engfunc(EngFunc_FindEntityByString,
+        Entity, "classname", "func_tank")) > g_maxPlayers)
+    {
         ExecuteHamB(Ham_Think, Entity);
+    }
+
     g_Calls = 0;
+
     g_origPlayed = false;
     g_customPlayed = false;
     g_areOpSpawnAreasSafe = false;
+
     for (Entity = 0; Entity < g_msgEntsNum; Entity++)
-        set_pev(g_msgEnts[Entity], pev_targetname, g_msgTrgs[Entity]);
+    {
+        ArrayGetString(g_msgTrgs, Entity, Buffer, charsmax(Buffer));
+
+        set_pev(ArrayGetCell(g_msgEnts, Entity), pev_targetname, Buffer);
+    }
 }
 
 public On_FM_EmitAmbientSound_Pre(Entity, Float: Pos[3], Snd[], Float: Vol, Float: Attn, Flags, Pitch)
@@ -300,13 +414,22 @@ public On_Ham_ScoreEntity_Use_Post(Entity)
                     stripEquip(Player, -1);
                 dod_set_stamina(Player, STAMINA_SET, 100, 100);
             }
+
             if (g_throwingKnivesCalls)
                 DoD_AllowAllPlayersThrowKnives();
+
             Entity = -1;
-            while ((Entity = engfunc(EngFunc_FindEntityByString, Entity, "classname", "func_tank")))
+            while ((Entity = engfunc(EngFunc_FindEntityByString,
+                Entity, "classname", "func_tank")) > g_maxPlayers)
+            {
                 set_pev(Entity, pev_nextthink, 0.0);
+            }
+
             for (Entity = 0; Entity < g_msgEntsNum; Entity++)
-                set_pev(g_msgEnts[Entity], pev_targetname, "");
+            {
+                set_pev(ArrayGetCell(g_msgEnts, Entity), pev_targetname, "");
+            }
+
             set_hudmessage(20, 200, 40, -1.0, 0.0, 0, 0.5, 6.0, 0.1, 0.1);
             ShowSyncHudMsg(0, g_syncMsg, g_ksMsg);
             client_cmd(0, "spk misc/killingspree");
@@ -450,8 +573,10 @@ public On_Timer_Update_Visual_Message()
 }
 
 public On_Timer_End_The_Killing_Spree()
+{
     ExecuteHamB(Ham_Use, g_scoreEntity, g_controlPointMasterEntity,
         g_controlPointMasterEntity, USE_TOGGLE, 0.0);
+}
 
 bool: stripEquip(Player, Team)
 {
