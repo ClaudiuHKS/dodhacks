@@ -5,6 +5,7 @@
 #include <amxmodx>
 #include <amxmisc>
 #include <fakemeta>
+#include <hamsandwich>
 #include <dodx>
 
 #define TimerBase_CustomDeploy 279176
@@ -65,6 +66,8 @@ public plugin_init()
 
     if (g_eraseSandBags)
         unregister_forward(FM_Spawn, g_spawnHook);
+
+    RegisterHam(Ham_Killed, "player", "On_Ham_Player_Killed_Pre");
 }
 
 public On_FM_Spawn_Pre(Entity)
@@ -109,11 +112,18 @@ public DOD_ON_PLAYER_DISCONNECTED
         remove_task(taskIdx);
 }
 
+public On_Ham_Player_Killed_Pre(Player)
+{
+    g_evenFrame[Player] = false;
+    g_eyeFree[Player]   = false;
+    g_ankObs[Player]    = false;
+}
+
 public Timer_Custom_Deploy(taskIdx)
 {
-    static Player, Weapon, Flags, Float: Key[3], Float: Ang[3], Float: Vec[3],
-        Float: Des[3], Float: End[3], Float: Pos[3], Float: Ofs[3], Float: Eye[3],
-        Float: Ank[3];
+    static Player, Weapon, Flags, Float: Key[3], Float: Ang[3],
+        Float: Vec[3], Float: Des[3], Float: End[3], Float: Pos[3],
+        Float: Ofs[3], Float: Eye[3], Float: Ank[3];
 
     Player = find_player("fk", taskIdx - TimerBase_CustomDeploy);
     if (Player < 1 || pev(Player, pev_vuser1, Key) < 1 || Key[0] > 1.0)
