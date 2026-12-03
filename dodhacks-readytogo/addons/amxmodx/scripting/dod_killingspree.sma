@@ -342,7 +342,7 @@ public On_FM_Touch_Pre(Entity, Other)
 
 public On_Ham_ScoreEntity_Use_Pre(Entity)
 {
-    if (g_Status == ksStatus: Idle)
+    if (g_Status == ksStatus: Idle && (areAllObjectivesAlly() || areAllObjectivesAxis()))
     { /// Preparation phase #1.
         g_origPlayed = false;
         g_customPlayed = false;
