@@ -41,6 +41,7 @@ new g_maxPlayers = 0;
 new g_syncMsg = -1;
 new g_syncTmr = -1;
 new g_tchHook = -1;
+new g_spwHook = -1;
 new g_stripEntity = -1;
 new g_scoreEntity = -1;
 new g_scoreEntities = 0;
@@ -127,7 +128,7 @@ public plugin_precache()
 
     g_maxPlayers = get_maxplayers();
 
-    register_forward(FM_Spawn, "On_FM_Spawn_Pre");
+    g_spwHook = register_forward(FM_Spawn, "On_FM_Spawn_Pre");
 
     return PLUGIN_CONTINUE;
 }
@@ -174,6 +175,8 @@ public On_FM_Spawn_Pre(Entity)
 public plugin_init()
 {
     register_plugin("DoD Killing Spree", "1.0.0.1", "Vet(3TT3V)&claudiuhks");
+
+    unregister_forward(FM_Spawn, g_spwHook);
 
     if (g_controlPointMasterEntities != 1 || g_scoreEntities != 2)
     {
