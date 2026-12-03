@@ -175,7 +175,7 @@ public plugin_init()
 {
     register_plugin("DoD Killing Spree", "1.0.0.1", "Vet(3TT3V)&claudiuhks");
 
-    if (g_controlPointMasterEntity != 1 || g_scoreEntities != 2)
+    if (g_controlPointMasterEntities != 1 || g_scoreEntities != 2)
     {
         return PLUGIN_CONTINUE;
     }
