@@ -43,10 +43,9 @@ new g_syncTmr = -1;
 new g_tchHook = -1;
 new g_stripEntity = -1;
 new g_scoreEntity = -1;
-new g_scoreEntityIndexes[2] = { -1, -1 };
-new g_scoreEntityTeams[2] = { 0, 0 };
 new g_scoreEntities = 0;
 new g_controlPointMasterEntity = -1;
+new g_controlPointMasterEntities = 0;
 new g_thrknValue = 16744448; /// Can be changed via .ini file (no need to change here).
 new g_origWinSnd[256];
 new g_msgEntsNum = 0;
@@ -135,7 +134,7 @@ public plugin_precache()
 
 public On_FM_Spawn_Pre(Entity)
 {
-    static Class[32], Team;
+    static Class[32];
 
     if (Entity <= g_maxPlayers || pev_valid(Entity) < 1 ||
         pev(Entity, pev_classname, Class, charsmax(Class)) < 13)
@@ -145,68 +144,28 @@ public On_FM_Spawn_Pre(Entity)
 
     if (true == bool: equali(Class, "dod_control_point_master"))
     {
+        ++g_controlPointMasterEntities;
+
         if (g_controlPointMasterEntity <= g_maxPlayers)
         {
             g_controlPointMasterEntity = Entity;
-
-            return FMRES_IGNORED;
         }
 
-        engfunc(EngFunc_RemoveEntity, Entity);
-
-        return FMRES_SUPERCEDE;
+        return FMRES_IGNORED;
     }
 
     if (true == bool: equali(Class, "dod_score_ent"))
     {
-        switch (g_scoreEntities)
-        {
-            case 0:
-            {
-                Team = pev(Entity, pev_team);
+        ++g_scoreEntities;
 
-                if (Team != AXIS && Team != ALLIES)
-                {
-                    engfunc(EngFunc_RemoveEntity, Entity);
-
-                    return FMRES_SUPERCEDE;
-                }
-
-                g_scoreEntityTeams[g_scoreEntities]     = Team;
-
-                g_scoreEntityIndexes[g_scoreEntities++] = Entity;
-
-                return FMRES_IGNORED;
-            }
-
-            case 1:
-            {
-                Team = pev(Entity, pev_team);
-
-                if ((Team != AXIS && Team != ALLIES) ||
-                    Team == g_scoreEntityTeams[0])
-                {
-                    engfunc(EngFunc_RemoveEntity, Entity);
-
-                    return FMRES_SUPERCEDE;
-                }
-
-                g_scoreEntityTeams[g_scoreEntities]     = Team;
-
-                g_scoreEntityIndexes[g_scoreEntities++] = Entity;
-
-                return FMRES_IGNORED;
-            }
-        }
-
-        engfunc(EngFunc_RemoveEntity, Entity);
-
-        return FMRES_SUPERCEDE;
+        return FMRES_IGNORED;
     }
 
     if (true == bool: equali(Class, "player_weaponstrip"))
     {
         g_stripEntity = Entity;
+
+        return FMRES_IGNORED;
     }
 
     return FMRES_IGNORED;
@@ -216,7 +175,7 @@ public plugin_init()
 {
     register_plugin("DoD Killing Spree", "1.0.0.1", "Vet(3TT3V)&claudiuhks");
 
-    if (g_controlPointMasterEntity <= g_maxPlayers || g_scoreEntities < 2)
+    if (g_controlPointMasterEntity != 1 || g_scoreEntities != 2)
     {
         return PLUGIN_CONTINUE;
     }
